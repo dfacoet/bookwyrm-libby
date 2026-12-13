@@ -1,7 +1,7 @@
 """Render Markdown reports and persist JSON snapshots."""
 
-from dataclasses import asdict
 import json
+from dataclasses import asdict
 from pathlib import Path
 from urllib.parse import quote
 
@@ -53,17 +53,19 @@ def format_cell(result: FormatResult) -> str:
 
 
 def render_markdown(results: list[BookResult], generated_at: str) -> str:
-    sections = [f"""# BookWyrm books on Libby
+    sections = [
+        f"""# BookWyrm books on Libby
 
 Checked: {generated_at}
 
 Wait times are catalog estimates, not your personal queue position.
 'No matching edition found' is not proof that a library lacks the book.
-"""]
+"""
+    ]
     for result in results:
         sections.append(f"""## {markdown_link(result.book.title, result.book.url)}
 
-Author: {markdown_text(result.book.author) or 'Not supplied'}
+Author: {markdown_text(result.book.author) or "Not supplied"}
 
 | Library | Ebook | Audiobook |
 | --- | --- | --- |""")
@@ -76,7 +78,12 @@ Author: {markdown_text(result.book.author) or 'Not supplied'}
         sections.append("")
         for library in result.libraries:
             if library.error:
-                sections.extend([f"Lookup error at {markdown_text(library.library.name)}: {markdown_text(library.error)}", ""])
+                sections.extend(
+                    [
+                        f"Lookup error at {markdown_text(library.library.name)}: {markdown_text(library.error)}",
+                        "",
+                    ]
+                )
     return "\n".join(sections)
 
 
@@ -98,4 +105,6 @@ def write_reports(
     (output / "results.json").write_text(
         json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    (output / "results.md").write_text(render_markdown(results, generated_at), encoding="utf-8")
+    (output / "results.md").write_text(
+        render_markdown(results, generated_at), encoding="utf-8"
+    )

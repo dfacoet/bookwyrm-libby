@@ -1,9 +1,9 @@
 """Read and validate BookWyrm CSV exports and library configuration."""
 
 import csv
-from pathlib import Path
 import re
 import tomllib
+from pathlib import Path
 
 from .catalog import normalize
 from .models import Book, Library
@@ -15,7 +15,9 @@ def read_books(path: Path, shelf: str | None = None) -> list[Book]:
         reader = csv.DictReader(handle)
         headers = set(reader.fieldnames or [])
         if "title" not in headers or "author_text" not in headers:
-            raise ValueError("CSV must contain BookWyrm's title and author_text columns.")
+            raise ValueError(
+                "CSV must contain BookWyrm's title and author_text columns."
+            )
         if shelf and not headers.intersection({"shelf", "shelf_name"}):
             raise ValueError("--shelf requires a shelf or shelf_name CSV column.")
         for line, row in enumerate(reader, 2):
@@ -56,7 +58,9 @@ def read_libraries(path: Path) -> list[Library]:
         or not re.fullmatch(r"[a-z0-9-]+", entry["key"])
         for entry in entries
     ):
-        raise ValueError("Libraries need a name and a key using lowercase letters, digits, or hyphens.")
+        raise ValueError(
+            "Libraries need a name and a key using lowercase letters, digits, or hyphens."
+        )
     libraries = [Library(entry["name"].strip(), entry["key"]) for entry in entries]
     if len({library.key for library in libraries}) != len(libraries):
         raise ValueError("Duplicate library keys in config.")

@@ -1,5 +1,4 @@
 import re
-import sys
 import time
 import unicodedata
 from collections.abc import Iterator
@@ -24,7 +23,11 @@ def search(library: Library, book: Book) -> Iterator[dict[str, Any]]:
     while True:
         with requests.get(
             f"{API_URL}/libraries/{library.key}/media",
-            params={"title": book.title.split(":")[0].strip(), "perPage": 24, "page": page},
+            params={
+                "title": book.title.split(":")[0].strip(),
+                "perPage": 24,
+                "page": page,
+            },
             headers={"User-Agent": "bookwyrm-libby/0.1", "Accept": "application/json"},
             timeout=30,
         ) as response:
@@ -32,7 +35,9 @@ def search(library: Library, book: Book) -> Iterator[dict[str, Any]]:
             data = response.json()
         batch, total = data["items"], data["totalItems"]
         if not isinstance(batch, list) or type(total) is not int or total < 0:
-            raise ValueError("Catalog response needs items and a non-negative totalItems.")
+            raise ValueError(
+                "Catalog response needs items and a non-negative totalItems."
+            )
         yield from batch
         received += len(batch)
         if received >= total:
@@ -61,7 +66,9 @@ def match_basis(book: Book, item: dict[str, Any]) -> str | None:
     if not book.author:
         return "title_only"
     authors = re.split(r"\s*[,;]\s*|\s+and\s+|\s+&\s+", book.author)
-    if normalize(author) and any(normalize(candidate) == normalize(author) for candidate in authors):
+    if normalize(author) and any(
+        normalize(candidate) == normalize(author) for candidate in authors
+    ):
         return "title_author"
     return None
 
@@ -83,7 +90,9 @@ def edition_status(item: dict[str, Any]) -> str:
 
 def lookup(library: Library, book: Book) -> LibraryResult:
     search_url = f"https://libbyapp.com/library/{library.key}/search/query-{quote(book.title, safe='')}"
-    result = LibraryResult(library, search_url, {name: FormatResult("not_found") for name in FORMATS})
+    result = LibraryResult(
+        library, search_url, {name: FormatResult("not_found") for name in FORMATS}
+    )
     try:
         seen: set[str] = set()
         for item in search(library, book):
@@ -102,27 +111,43 @@ def lookup(library: Library, book: Book) -> LibraryResult:
                 key: item.get(key)
                 for key in ("holdsCount", "ownedCopies", "availableCopies")
             }
-            counts["estimatedWaitDays"] = item.get("estimatedWaitDays") if status == "waitlist" else None
-            if any(value is not None and (type(value) is not int or value < 0) for value in counts.values()):
-                raise ValueError("Catalog copy, hold, and wait counts must be non-negative integers.")
-            result.formats[kind].editions.append(Edition(
-                id=title_id,
-                title=item["title"],
-                author=item.get("firstCreatorName", ""),
-                url=f"https://libbyapp.com/library/{library.key}/title/{quote(title_id, safe='')}",
-                match_basis=basis,
-                status=status,
-                estimated_wait_days=counts["estimatedWaitDays"],
-                holds_count=counts["holdsCount"],
-                owned_copies=counts["ownedCopies"],
-                available_copies=counts["availableCopies"],
-            ))
+            counts["estimatedWaitDays"] = (
+                item.get("estimatedWaitDays") if status == "waitlist" else None
+            )
+            if any(
+                value is not None and (type(value) is not int or value < 0)
+                for value in counts.values()
+            ):
+                raise ValueError(
+                    "Catalog copy, hold, and wait counts must be non-negative integers."
+                )
+            result.formats[kind].editions.append(
+                Edition(
+                    id=title_id,
+                    title=item["title"],
+                    author=item.get("firstCreatorName", ""),
+                    url=f"https://libbyapp.com/library/{library.key}/title/{quote(title_id, safe='')}",
+                    match_basis=basis,
+                    status=status,
+                    estimated_wait_days=counts["estimatedWaitDays"],
+                    holds_count=counts["holdsCount"],
+                    owned_copies=counts["ownedCopies"],
+                    available_copies=counts["availableCopies"],
+                )
+            )
         priority = ("available", "waitlist", "unavailable", "unknown", "not_owned")
         for format_result in result.formats.values():
             statuses = {edition.status for edition in format_result.editions}
-            format_result.status = next((status for status in priority if status in statuses), "not_found")
-    except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError) as error:
+            format_result.status = next(
+                (status for status in priority if status in statuses), "not_found"
+            )
+    except (
+        requests.RequestException,
+        ValueError,
+        KeyError,
+        TypeError,
+        AttributeError,
+    ) as error:
         result.error = str(error)
         result.formats = {name: FormatResult("error") for name in FORMATS}
-        print(f"Lookup failed for {book.title!r} at {library.name}: {error}", file=sys.stderr)
     return result
