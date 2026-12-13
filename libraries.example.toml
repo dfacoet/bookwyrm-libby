@@ -1,0 +1,8 @@
+# Use the key from https://libbyapp.com/library/<key>
+[[libraries]]
+name = "Los Angeles Public Library"
+key = "lapl"
+
+[[libraries]]
+name = "New York Public Library"
+key = "nypl"

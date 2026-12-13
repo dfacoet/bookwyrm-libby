@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from bookwyrm-libby!")
+"""Search BookWyrm CSV exports across Libby libraries."""
