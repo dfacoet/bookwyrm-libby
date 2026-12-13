@@ -8,3 +8,9 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Local configuration, reading history, and generated reports
+data
+libraries.toml
+bookwyrm-export.csv
+results/
